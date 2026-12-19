@@ -5,6 +5,7 @@ import { useSession } from '../lib/contexte';
 import type { EmployeRow, Role } from '../lib/types';
 import { LIB_ROLE } from '../lib/types';
 import { TOUJOURS } from '../components/Disponibilites';
+import { NOM_TEST, genererJeuTest, supprimerJeuTest } from '../lib/jeuTest';
 import { Carte, Champ, Chargement, Message, Taux, useAction, useDonnees } from '../components/ui';
 
 interface Ligne extends EmployeRow {
@@ -12,8 +13,9 @@ interface Ligne extends EmployeRow {
 }
 
 export default function Equipe() {
-  const { magasin, moi } = useSession();
+  const { magasin, moi, competences } = useSession();
   const [form, setForm] = useState(false);
+  const jeu = useAction();
   const [voirInactifs, setVoirInactifs] = useState(false);
 
   const { donnees, erreur, recharger } = useDonnees(async () => {
@@ -31,6 +33,25 @@ export default function Equipe() {
   if (!donnees) return <Chargement />;
 
   const liste = donnees.employes.filter(e => voirInactifs || e.actif);
+  const nbTest = donnees.employes.filter(e => e.nom === NOM_TEST && !e.user_id).length;
+
+  const creerJeu = () => {
+    if (!confirm('Créer 20 employés fictifs (nom « Test ») avec des compétences, disponibilités et contrats aléatoires ?')) return;
+    jeu.lancer(async () => {
+      const n = await genererJeuTest(magasin.id, competences, moi.id);
+      await recharger();
+      return `${n} employés de test créés.`;
+    });
+  };
+
+  const supprimerJeu = () => {
+    if (!confirm(`Supprimer les ${nbTest} employés de test, avec leurs affectations et congés ?`)) return;
+    jeu.lancer(async () => {
+      const n = await supprimerJeuTest(magasin.id);
+      await recharger();
+      return `${n} employés de test supprimés.`;
+    });
+  };
   const statutCompte = (e: Ligne) => {
     if (e.user_id) return <span className="pastille ok">Compte lié</span>;
     const code = e.invitations.find(i => !i.utilise_le && Date.parse(i.expire_le) > Date.now());
@@ -41,8 +62,16 @@ export default function Equipe() {
     <div className="pile">
       <div className="actions-barre">
         <button className="principal" onClick={() => setForm(!form)}>Ajouter un employé</button>
+        {moi.role === 'admin' && (
+          <>
+            <button onClick={creerJeu} disabled={jeu.enCours}>Générer un jeu de test (20 personnes)</button>
+            {nbTest > 0 && <button className="danger" onClick={supprimerJeu} disabled={jeu.enCours}>Supprimer le jeu de test ({nbTest})</button>}
+          </>
+        )}
         <label className="case"><input type="checkbox" checked={voirInactifs} onChange={e => setVoirInactifs(e.target.checked)} /> Voir les inactifs</label>
       </div>
+      <Message type="erreur">{jeu.erreur}</Message>
+      <Message type="succes">{jeu.succes}</Message>
       {form && <NouvelEmploye onFait={recharger} admin={moi.role === 'admin'} />}
 
       <Carte titre={`Équipe (${liste.filter(e => e.planifiable).length} au planning)`}>

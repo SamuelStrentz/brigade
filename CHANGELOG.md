@@ -7,6 +7,13 @@
 - Piste : prêt d'équipiers entre magasins d'une même organisation
 - Piste : export du planning et de la matrice
 
+## 0.0.2 — 2026-12-19 — Jeu de test
+
+### Nouveautés
+
+- Bouton admin dans Équipe pour générer 20 employés fictifs aux profils aléatoires : ouverture, fermeture, polyvalent ou débutant, environ 25 % de mineurs, contrats de 15 à 35 h, 5 à 7 jours de disponibilité
+- Bouton admin pour supprimer ce jeu de test
+
 ## 0.0.1 — 2026-12-19 — Première ébauche à tester
 
 ### Nouveautés
